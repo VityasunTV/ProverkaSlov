@@ -1,0 +1,29 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать проект
+        uses: actions/checkout@v4
+
+      - name: Установить Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Сборка APK
+        run: |
+          if [ -f gradlew ]; then chmod +x gradlew; fi
+          if [ -f gradlew ]; then ./gradlew assembleDebug --no-daemon; else gradle assembleDebug; fi
+
+      - name: Сохранить APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
