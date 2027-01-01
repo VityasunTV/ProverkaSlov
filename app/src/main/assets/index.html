@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверялка слов</title>
+<link rel="manifest" href='data:application/manifest+json,%7B%22name%22%3A%22%D0%9F%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8F%D0%BB%D0%BA%D0%B0%20%D1%81%D0%BB%D0%BE%D0%B2%22%2C%22short_name%22%3A%22%D0%9F%D1%80%D0%BE%D0%B2%D0%B5%D1%80%D1%8F%D0%BB%D0%BA%D0%B0%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FFF8F0%22%2C%22theme_color%22%3A%22%23FF7A45%22%7D'>
+<style>
+  :root {
+    --bg: #FFF8F0; --card: #FFFFFF; --ink: #2B2D42; --muted: #6B7280;
+    --accent: #FF7A45; --accent-dark: #E85D2A; --ok: #2A9D8F; --err: #E63946;
+    --ok-bg: #E7F6F4; --err-bg: #FDECEA;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "PT Sans", Arial, sans-serif;
+    background: var(--bg); color: var(--ink);
+    min-height: 100vh; padding: 16px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 4px 18px; }
+  header .logo { width: 56px; height: 56px; flex: none; }
+  h1 { font-size: 26px; line-height: 1.15; }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .panel {
+    background: var(--card); border: 2px solid #F0E4D8; border-radius: 18px;
+    padding: 16px; box-shadow: 0 6px 18px rgba(43,45,66,.06);
+  }
+  label.hint { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 110px; resize: vertical;
+    font: 20px/1.4 "PT Sans", Arial, sans-serif;
+    border: 2px solid #F0E4D8; border-radius: 12px; padding: 12px 14px;
+    background: #FFFDF9; color: var(--ink); outline: none;
+    transition: border-color .2s;
+  }
+  textarea:focus { border-color: var(--accent); }
+  .btnrow { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  button {
+    font: 700 17px/1 "PT Sans", Arial, sans-serif;
+    border: none; border-radius: 12px; padding: 14px 22px; cursor: pointer;
+    transition: transform .12s, box-shadow .12s, background .2s;
+  }
+  button:active { transform: scale(.97); }
+  .btn-main { background: var(--accent); color: #fff; flex: 1; min-width: 160px;
+    box-shadow: 0 4px 0 var(--accent-dark); }
+  .btn-main:hover { background: var(--accent-dark); }
+  .btn-ghost { background: #F4EDE4; color: var(--ink); }
+  .btn-ghost:hover { background: #EAE0D2; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid #8AB6FF; outline-offset: 2px; }
+  #result { margin-top: 16px; }
+  .status { border-radius: 12px; padding: 14px 16px; font-size: 17px; line-height: 1.45; display: none; }
+  .status.show { display: block; }
+  .status.ok { background: var(--ok-bg); color: #1D6B60; }
+  .status.bad { background: var(--err-bg); color: #A32432; }
+  .status.warn { background: #FFF3D6; color: #8A5A00; }
+  .checked { font-size: 19px; line-height: 1.6; margin-top: 12px; display: none; }
+  .checked.show { display: block; }
+  .bad-word { background: #FBD5D9; border-bottom: 2px solid var(--err); border-radius: 4px; padding: 0 3px; white-space: pre-wrap; }
+  .err-item {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    border: 2px solid #F0E4D8; border-radius: 12px; padding: 10px 12px; margin-top: 10px;
+    font-size: 16px;
+  }
+  .err-item .wrong { font-weight: 700; color: var(--err); }
+  .chip {
+    background: var(--ok-bg); color: #1D6B60; border: 1.5px solid #BCE0DB;
+    border-radius: 999px; padding: 6px 14px; font-size: 16px; cursor: pointer;
+    font-family: inherit; font-weight: 700;
+  }
+  .chip:hover { background: #D2EEEA; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { font-size: 13px; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0 8px; }
+  .pulse { animation: pop .35s ease; }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+
+.strict-row { display: flex; align-items: center; gap: 9px; margin-top: 14px; font-size: 15px; color: var(--muted); cursor: pointer; user-select: none; }
+  .strict-row input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .strict-row input:focus-visible { outline: 3px solid #8AB6FF; outline-offset: 2px; }
+.mode { display: none; font-size: 12px; color: #8a8f98; margin-top: 6px; }
+.mode.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="30" fill="#FFD8A8"/>
+      <path d="M14 40c0-11 8-20 18-20s18 9 18 20c0 8-8 13-18 13S14 48 14 40z" fill="#8A5A2B"/>
+      <circle cx="24" cy="36" r="7" fill="#FFFDF9"/><circle cx="40" cy="36" r="7" fill="#FFFDF9"/>
+      <circle cx="24" cy="37" r="3" fill="#2B2D42"/><circle cx="40" cy="37" r="3" fill="#2B2D42"/>
+      <path d="M29 44l3 4 3-4z" fill="#E85D2A"/>
+      <path d="M18 24l4-8 6 4zM46 24l-4-8-6 4z" fill="#8A5A2B"/>
+    </svg>
+    <div>
+      <h1>Проверялка слов</h1>
+      <div class="sub">Введи слово — я подскажу, есть ли в нём ошибка</div>
+    </div>
+  </header>
+
+  <main class="panel">
+    <label class="hint" for="input">Пиши одно слово или целую фразу (до 10 000 символов):</label>
+    <textarea id="input" spellcheck="false" placeholder="Например: корова или карова"></textarea>
+    <div class="btnrow">
+      <button class="btn-main" id="checkBtn">Проверить</button>
+      <button class="btn-ghost" id="clearBtn">Очистить</button>
+    </div>
+    <label class="strict-row"><input type="checkbox" id="strictChk" checked>
+      Строгий режим: разговорные слова («щас», «канеш», «спс») тоже ошибка</label>
+
+    <div id="result">
+      <div id="status" class="status"></div>
+      <div id="checked" class="checked"></div>
+      <div id="errlist"></div>
+    </div>
+  </main>
+
+  <footer>Онлайн-проверка идёт через сервис Яндекс.Спеллер. Офлайн-словарь частых ошибок работает всегда: он подхватывает ошибки, которые Спеллер мог пропустить, а без сети заменяет его целиком.</footer>
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById('input');
+  var checkBtn = document.getElementById('checkBtn');
+  var clearBtn = document.getElementById('clearBtn');
+  var statusEl = document.getElementById('status');
+  var checkedEl = document.getElementById('checked');
+  var errlistEl = document.getElementById('errlist');
+
+  var modeEl = document.createElement('div');
+  modeEl.className = 'mode';
+  statusEl.parentNode.insertBefore(modeEl, statusEl.nextSibling);
+
+  // Офлайн-словарь: частые ошибки школьников (строчными буквами)
+  var OFFLINE = {
+    'карова': 'корова', 'молако': 'молоко', 'сонце': 'солнце', 'лесница': 'лестница',
+    'здраствуйте': 'здравствуйте', 'извените': 'извините', 'калектив': 'коллектив',
+    'жызнь': 'жизнь', 'паждалуста': 'пожалуйста', 'спосибо': 'спасибо',
+    'компютер': 'компьютер', 'кампьютер': 'компьютер', 'тилфон': 'телефон',
+    'галлерея': 'галерея', 'песимист': 'пессимист', 'жужать': 'жужжать', 'граматика': 'грамматика', 'апетит': 'аппетит',
+    'акуратный': 'аккуратный', 'щастливый': 'счастливый', 'празник': 'праздник',
+    'щасте': 'счастье', 'щастье': 'счастье', 'счястье': 'счастье', 'щястье': 'счастье', 'щастя': 'счастья',
+    'виниград': 'виноград', 'сумашедший': 'сумасшедший', 'искуство': 'искусство',
+    'зделать': 'сделать', 'координально': 'кардинально', 'инциатива': 'инициатива',
+    'киллометр': 'километр', 'милион': 'миллион', 'програма': 'программа',
+    'кросовки': 'кроссовки', 'яблако': 'яблоко', 'марковь': 'морковь',
+    'корандаш': 'карандаш', 'тетрать': 'тетрадь', 'винигрет': 'винегрет',
+    'зделал': 'сделал', 'сдесь': 'здесь', 'ищо': 'ещё', 'ево': 'его',
+    'апять': 'опять', 'атвет': 'ответ', 'аднажды': 'однажды',
+    'чюдесный': 'чудесный', 'щюпальца': 'щупальца', 'жылкий': 'жидкий',
+    'шыпящий': 'шипящий', 'рощя': 'роща', 'площядка': 'площадка'
+  };
+  // Простые правила жи/ши, ча/ща, чу/щу для офлайн-подсказки
+  var RULES = [
+    ['жы', 'жи'], ['шы', 'ши'], ['чя', 'ча'], ['щя', 'ща'],
+    ['чю', 'чу'], ['щю', 'щу']
+  ];
+  // Строгий режим: разговорные и просторечные слова — ошибка, даже если
+  // Спеллер их пропускает. Литературный вариант подсказываем сразу.
+  var STRICT = {
+    'ща': 'сейчас', 'щас': 'сейчас', 'шас': 'сейчас', 'счас': 'сейчас',
+    'чё': 'что', 'чо': 'что', 'што': 'что', 'штоли': 'что ли', 'штоле': 'что ли', 'штоль': 'что ли', 'чот': 'что-то',
+    'ваще': 'вообще', 'ващще': 'вообще', 'воще': 'вообще',
+    'канеш': 'конечно', 'кнш': 'конечно',
+    'вообщем': 'в общем',
+    'спс': 'спасибо', 'спсб': 'спасибо', 'пасиб': 'спасибо', 'спасиб': 'спасибо',
+    'пж': 'пожалуйста', 'пжл': 'пожалуйста', 'пжлст': 'пожалуйста', 'плз': 'пожалуйста',
+    'крч': 'короче', 'хз': 'не знаю', 'мб': 'может быть', 'лан': 'ладно',
+    'здарова': 'здорово', 'здаров': 'здорово',
+    'здрасте': 'здравствуйте', 'здрасти': 'здравствуйте', 'здрасьте': 'здравствуйте',
+    'превед': 'привет', 'привед': 'привет',
+    'нравица': 'нравится', 'нравитса': 'нравится'
+  };
+  var STRICT_STEMS = [
+    ['канешн', 'конечн'],   // канешно, канешная...
+    ['конешн', 'конечн']    // конешно, конешная...
+  ];
+  // Основы: ловим не только точное слово, но и все его формы
+  // (щастье / щастья / щастью...). Длинные основы проверяем первыми.
+  var STEMS = [
+    ['щасть', 'счасть'], ['счяст', 'счаст'], ['щяст', 'счаст'], ['щаст', 'счаст'],
+    ['празн', 'праздн'], ['корандаш', 'карандаш'], ['галлере', 'галере'],
+    ['граматик', 'грамматик'], ['песимист', 'пессимист'],
+    ['компютер', 'компьютер'], ['кампьютер', 'компьютер'],
+    ['молак', 'молок'], ['тилфон', 'телефон'], ['винигр', 'виногр'],
+    ['инциатив', 'инициатив'], ['искуств', 'искусств'], ['сумашед', 'сумасшед'],
+    ['киллометр', 'километр'], ['милион', 'миллион'], ['програм', 'программ'],
+    ['яблак', 'яблок'], ['марковь', 'морковь']
+  ];
+  // Сравниваем основы от длинных к коротким, чтобы не перебить друг друга
+  STEMS.sort(function (a, b) { return b[0].length - a[0].length; });
+
+  function escapeHtml(s) {
+    var d = document.createElement('span'); d.textContent = s; return d.innerHTML;
+  }
+
+  function setStatus(cls, html) {
+    statusEl.className = 'status show pulse ' + cls;
+    statusEl.innerHTML = html;
+  }
+
+  function setMode(t) {
+    modeEl.className = 'mode show';
+    modeEl.textContent = t;
+  }
+
+  function clearAll() {
+    statusEl.className = 'status';
+    checkedEl.className = 'checked';
+    errlistEl.innerHTML = '';
+    modeEl.className = 'mode';
+  }
+
+  function applyFix(err, fix) {
+    var text = input.value;
+    var before = text.slice(0, err.pos);
+    var after = text.slice(err.pos + err.len);
+    input.value = before + fix + after;
+    checkBtn.click();
+  }
+
+  // Офлайн-поиск ошибок: словарь + правила жи/ши, ча/ща, чу/щу.
+  // covered — интервалы [начало, длина], уже помеченные онлайн-проверкой,
+  // чтобы не дублировать одну и ту же ошибку дважды.
+  function offlineFind(text, covered, strict) {
+    var low = text.toLowerCase();
+    var errs = [], searchFrom = 0;
+    function overlaps(pos, len) {
+      for (var k = 0; k < covered.length; k++) {
+        var c = covered[k];
+        if (pos < c[0] + c[1] && c[0] < pos + len) return true;
+      }
+      return false;
+    }
+    text.split(/\s+/).forEach(function (w) {
+      if (!w) return;
+      var lw = w.toLowerCase().replace(/[^а-яё-]/g, '');
+      if (!lw) return;
+      var fix = null;
+      if (OFFLINE.hasOwnProperty(lw) && OFFLINE[lw]) {
+        fix = OFFLINE[lw];
+      } else {
+        for (var s = 0; s < STEMS.length; s++) {
+          if (lw.lastIndexOf(STEMS[s][0], 0) === 0 && lw.length - STEMS[s][0].length <= 6) {
+            fix = STEMS[s][1] + lw.slice(STEMS[s][0].length);
+            break;
+          }
+        }
+      }
+      if (!fix && strict) {
+        if (STRICT.hasOwnProperty(lw) && STRICT[lw]) {
+          fix = STRICT[lw];
+        } else {
+          for (var q = 0; q < STRICT_STEMS.length; q++) {
+            if (lw.lastIndexOf(STRICT_STEMS[q][0], 0) === 0 && lw.length - STRICT_STEMS[q][0].length <= 6) {
+              fix = STRICT_STEMS[q][1] + lw.slice(STRICT_STEMS[q][0].length);
+              break;
+            }
+          }
+        }
+      }
+      if (!fix) {
+        for (var i = 0; i < RULES.length; i++) {
+          if (lw.indexOf(RULES[i][0]) !== -1) {
+            fix = w.replace(new RegExp(RULES[i][0], 'i'), RULES[i][1]);
+            break;
+          }
+        }
+      }
+      if (!fix) return;
+      var pos = low.indexOf(lw, searchFrom);
+      if (pos === -1) return;
+      searchFrom = pos + lw.length;
+      if (overlaps(pos, lw.length)) return;
+      errs.push({ pos: pos, len: lw.length, word: w, s: [fix] });
+    });
+    return errs;
+  }
+
+  function showResults(text, errs, mode) {
+    clearAll();
+    setMode(mode === 'online' ? 'Проверка: Яндекс.Спеллер' : 'Проверка: офлайн-словарь');
+    if (!errs.length) {
+      setStatus('ok', '\u2714 Всё верно! Ошибок не нашла.');
+      checkedEl.className = 'checked show';
+      checkedEl.textContent = text;
+      return;
+    }
+    var count = errs.length === 1 ? '1 ошибку' : errs.length + ' ошибки(ок)';
+    setStatus('bad', '\u2718 Нашла ' + count + '. Слова с ошибкой подсветила, подсказки — ниже. Нажми на подсказку, чтобы исправить.');
+
+    // Подсветка текста
+    var parts = [], last = 0;
+    errs.slice().sort(function (a, b) { return a.pos - b.pos; }).forEach(function (e) {
+      parts.push(escapeHtml(text.slice(last, e.pos)));
+      parts.push('<span class="bad-word">' + escapeHtml(text.slice(e.pos, e.pos + e.len)) + '</span>');
+      last = e.pos + e.len;
+    });
+    parts.push(escapeHtml(text.slice(last)));
+    checkedEl.className = 'checked show';
+    checkedEl.innerHTML = parts.join('');
+
+    // Список ошибок с подсказками
+    errs.forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'err-item';
+      var wrong = document.createElement('span');
+      wrong.className = 'wrong';
+      wrong.textContent = e.word;
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = 'может быть:';
+      row.appendChild(wrong); row.appendChild(tag);
+      var chips = document.createElement('div');
+      chips.className = 'chips';
+      e.s.forEach(function (fix) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'chip';
+        chip.textContent = fix;
+        chip.addEventListener('click', function () { applyFix(e, fix); });
+        chips.appendChild(chip);
+      });
+      row.appendChild(chips);
+      errlistEl.appendChild(row);
+    });
+  }
+
+  function offlineCheck(text) {
+    var errs = offlineFind(text, [], document.getElementById('strictChk').checked);
+    if (!errs.length) {
+      clearAll();
+      setStatus('warn', '\u26A0 Нет соединения с интернетом: проверила только по офлайн-словарю частых ошибок, он неполный. Подключи сеть для полной проверки.');
+      setMode('Проверка: офлайн-словарь');
+    } else {
+      showResults(text, errs, 'offline');
+    }
+  }
+
+  function check() {
+    var text = input.value.trim();
+    if (!text) {
+      setStatus('warn', 'Сначала введи слово или фразу 🙂');
+      return;
+    }
+    setStatus('warn', 'Проверяю…');
+    fetch('https://speller.yandex.net/services/spellservice.json/checkText', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'text=' + encodeURIComponent(text) + '&lang=ru'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (errs) {
+      // Даже если Спеллер что-то пропустил, офлайн-словарь добирает своё
+      var strict = document.getElementById('strictChk').checked;
+      var extra = offlineFind(text, errs.map(function (e) { return [e.pos, e.len]; }), strict);
+      var all = errs.concat(extra).sort(function (a, b) { return a.pos - b.pos; });
+      showResults(text, all, 'online');
+    }).catch(function () {
+      offlineCheck(text);
+    });
+  }
+
+  checkBtn.addEventListener('click', check);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); check(); }
+  });
+  clearBtn.addEventListener('click', function () { input.value = ''; clearAll(); input.focus(); });
+})();
+</script>
+</body>
+</html>
