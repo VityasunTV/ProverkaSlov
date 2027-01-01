@@ -17,9 +17,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Установить Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Установить Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
         with:
